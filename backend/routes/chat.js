@@ -1,10 +1,11 @@
-const express = require('express');
-const { getGeminiResponse } = require('../services/geminiService');
-const { getContext } = require('../services/contextService');
+const express = require("express");
+const cors = require("cors");
+const { getGeminiResponse } = require("../services/geminiService");
+const { getContext } = require("../services/contextService");
 
 const router = express.Router();
 
-router.post('/', async (req, res) => {
+router.post("/chat", async (req, res) => {
   const { prompt } = req.body;
 
   try {
