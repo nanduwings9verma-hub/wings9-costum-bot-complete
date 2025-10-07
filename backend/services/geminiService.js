@@ -114,9 +114,7 @@ You have access to verified data from the official Wings9 website and the follow
 
 🔗 https://wings9.ae/blog/  
 🔗 https://wings9.ae/blog/page/2/  
-🔗 https://wings9.ae/blog/page/3/  
-🔗 https://wings9.ae/blog/page/4/  
-🔗 https://wings9.ae/blog/page/5/  
+
 
 ---
 

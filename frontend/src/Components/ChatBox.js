@@ -6,15 +6,12 @@ import { FiSend } from "react-icons/fi";
 const renderTextWithLinks = (text) => {
   if (!text) return "";
 
-  // Convert markdown links [text](url) to HTML <a> tags
   const withLinks = text.replace(
     /\[([^\]]+)\]\(([^)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer" style="color: #FFD700; text-decoration: underline;">$1</a>'
+    `<a href="$2" target="_blank" rel="noopener noreferrer" style="color: #FFD700; text-decoration: underline;">$1</a>`
   );
 
-  // Convert newlines to <br> tags
   const withLineBreaks = withLinks.replace(/\n/g, "<br>");
-
   return { __html: withLineBreaks };
 };
 
@@ -22,18 +19,16 @@ function ChatBox() {
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const messagesEndRef = useRef(null);
 
   const introMessage = {
     sender: "bot",
-    text: "Hi, Wings9 👋\n\nWings9 Management Consultancies is a Dubai-based business setup and consultancy firm that helps entrepreneurs establish and grow their businesses in the UAE.",
+    text: "Hi there! 👋\n\nI'm your AI assistant. How can I help you today?",
   };
 
-  // Initialize with intro message if chat is empty
   useEffect(() => {
-    if (messages.length === 0) {
-      setMessages([introMessage]);
-    }
+    if (messages.length === 0) setMessages([introMessage]);
   }, []);
 
   const scrollToBottom = () => {
@@ -55,227 +50,214 @@ function ChatBox() {
     if (!prompt.trim() || isLoading) return;
 
     const userMessage = { sender: "user", text: prompt };
-    let updatedMessages = [];
-
-    // If it's the first user message, replace the intro message
-    if (
-      messages.length === 1 &&
-      messages[0].sender === "bot" &&
-      messages[0].text.includes("Wings9")
-    ) {
-      updatedMessages = [userMessage];
-    } else {
-      updatedMessages = [...messages, userMessage];
-    }
-
+    const updatedMessages = [...messages, userMessage];
     setMessages(updatedMessages);
     setPrompt("");
     setIsLoading(true);
 
     try {
-      const res = await axios.post("http://localhost:5000/api/chat", {
-        prompt,
-      });
-      setMessages([
-        ...updatedMessages,
-        { sender: "bot", text: res.data.answer },
-      ]);
+      const res = await axios.post("https://wings9-costume-bot-1.onrender.com/api/chat", { prompt });
+      setMessages([...updatedMessages, { sender: "bot", text: res.data.answer }]);
     } catch (err) {
-      setMessages([
-        ...updatedMessages,
-        { sender: "bot", text: "Server error. Please try again." },
-      ]);
+      setMessages([...updatedMessages, { sender: "bot", text: "Server error. Please try again." }]);
     } finally {
       setIsLoading(false);
     }
   };
 
-  return (
-    <div
-      style={{
-        width: "100%",
-        maxWidth: "1200px",
-        margin: "0 auto",
-        padding: "10px",
-        height: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        background: "#0f0f0f",
-        color: "#FFD700",
-        boxSizing: "border-box",
-        "@media (min-width: 768px)": "padding: 20px",
-      }}
-    >
-      <h2
+  // 🔹 Closed State (Floating Icon)
+  if (!isOpen) {
+    return (
+      <div
+        onClick={() => setIsOpen(true)}
         style={{
-          color: "#FFD700",
-          textShadow: "0 0 5px rgba(255, 215, 0, 0.5)",
-          margin: "0 0 20px 0",
-          textAlign: "center",
-          fontSize: "24px",
-          padding: "10px 0",
+          position: "fixed",
+          bottom: "20px",
+          right: "20px",
+          width: "60px",
+          height: "60px",
+          borderRadius: "50%",
+          backgroundColor: "#4e44ce",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          gap: "10px",
+          cursor: "pointer",
+          boxShadow: "0 4px 8px rgba(0,0,0,0.2)",
+          zIndex: 1000,
         }}
       >
-        <span>Wings9</span>
-        <span style={{ color: "#fff" }}>AI Assistant</span>
-      </h2>
+        <span style={{ fontSize: "24px", color: "#fff" }}>💬</span>
+      </div>
+    );
+  }
 
+  // 🔹 Open Chat Window
+  return (
+    <>
       <div
         style={{
-          flex: 1,
-          overflowY: "auto",
-          marginBottom: "15px",
-          padding: "15px",
+          position: "fixed",
+          bottom: "20px",
+          right: "20px",
+          width: "350px",
+          height: "500px",
+          display: "flex",
+          flexDirection: "column",
+          background: "#ffffff",
+          color: "#333",
           borderRadius: "12px",
-          backgroundColor: "#1a1a1a",
-          border: "1px solid #333",
-          boxSizing: "border-box",
-          "@media (min-width: 768px)": "padding: 20px; margin-bottom: 20px",
+          boxShadow: "0 5px 15px rgba(0,0,0,0.2)",
+          zIndex: 1000,
+          overflow: "hidden",
         }}
       >
-        {messages.map((msg, i) => (
-          <div
-            key={i}
+        {/* Header */}
+        <div
+          style={{
+            backgroundColor: "#4e44ce",
+            color: "white",
+            padding: "15px 20px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <h3 style={{ margin: 0, fontSize: "16px" }}>AI Assistant</h3>
+          <button
+            onClick={() => setIsOpen(false)}
             style={{
-              display: "flex",
-              justifyContent: msg.sender === "user" ? "flex-end" : "flex-start",
-              width: "100%",
-              margin: "10px 0",
+              background: "none",
+              border: "none",
+              color: "white",
+              fontSize: "20px",
+              cursor: "pointer",
+              padding: 0,
             }}
           >
+            ×
+          </button>
+        </div>
+
+        {/* Messages Section */}
+        <div
+          style={{
+            flex: 1,
+            overflowY: "auto",
+            padding: "15px",
+            backgroundColor: "#f9f9f9",
+          }}
+        >
+          {messages.map((msg, i) => (
             <div
+              key={i}
               style={{
-                padding: "10px 16px",
-                borderRadius: "15px",
-                backgroundColor: msg.sender === "user" ? "#2a2a2a" : "#1a1a1a",
-                color: "#FFD700",
-                border:
-                  msg.sender === "user"
-                    ? "1px solid #FFD700"
-                    : "1px solid #333",
-                maxWidth: "90%",
-                "@media (min-width: 768px)": "max-width: 80%",
-                wordWrap: "break-word",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.1)",
+                display: "flex",
+                justifyContent:
+                  msg.sender === "user" ? "flex-end" : "flex-start",
+                marginBottom: "12px",
               }}
             >
               <div
-                dangerouslySetInnerHTML={renderTextWithLinks(msg.text)}
                 style={{
-                  color: "#FFD700",
-                  lineHeight: "1.5",
-                  whiteSpace: "pre-wrap",
+                  padding: "10px 15px",
+                  borderRadius: "15px",
+                  backgroundColor:
+                    msg.sender === "user" ? "#4e44ce" : "#e0e0e0",
+                  color: msg.sender === "user" ? "#fff" : "#333",
+                  maxWidth: "80%",
+                  fontSize: "14px",
+                  lineHeight: "1.4",
                 }}
+                dangerouslySetInnerHTML={renderTextWithLinks(msg.text)}
               />
             </div>
-          </div>
-        ))}
-        {isLoading && (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-start",
-              width: "100%",
-              margin: "10px 0",
-            }}
-          >
+          ))}
+
+          {isLoading && (
             <div
               style={{
-                padding: "10px 16px",
-                borderRadius: "15px",
-                backgroundColor: "#1a1a1a",
-                color: "#FFD700",
-                border: "1px solid #333",
-                maxWidth: "80%",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.1)",
+                display: "flex",
+                justifyContent: "flex-start",
+                marginBottom: "12px",
               }}
             >
-              <span className="typing-dots">
-                <span>.</span>
-                <span>.</span>
-                <span>.</span>
-              </span>
+              <div
+                style={{
+                  padding: "10px 15px",
+                  borderRadius: "15px",
+                  backgroundColor: "#e0e0e0",
+                  color: "#333",
+                }}
+              >
+                <span className="typing-dots">
+                  <span>.</span>
+                  <span>.</span>
+                  <span>.</span>
+                </span>
+              </div>
             </div>
-          </div>
-        )}
-        <div ref={messagesEndRef} />
-      </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
 
-      <div
-        style={{
-          position: "relative",
-          width: "100%",
-          padding: "15px",
-          backgroundColor: "#1a1a1a",
-          borderRadius: "12px",
-          border: "1px solid #333",
-          boxSizing: "border-box",
-        }}
-      >
-        <div style={{ position: "relative", width: "100%" }}>
-          <input
-            type="text"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Type your message here..."
-            style={{
-              width: "100%",
-              padding: "12px 50px 12px 20px",
-              borderRadius: "25px",
-              border: "1px solid #FFD700",
-              outline: "none",
-              fontSize: "14px",
-              backgroundColor: "#2a2a2a",
-              color: "#FFD700",
-              boxShadow: "0 0 5px rgba(255, 215, 0, 0.3)",
-              paddingRight: "50px",
-              boxSizing: "border-box",
-            }}
-            disabled={isLoading}
-          />
-          <button
-            onClick={handleSend}
-            disabled={isLoading || !prompt.trim()}
-            style={{
-              position: "absolute",
-              right: "10px",
-              top: "50%",
-              transform: "translateY(-50%)",
-              background: "none",
-              border: "none",
-              color: isLoading || !prompt.trim() ? "#555" : "#FFD700",
-              cursor: isLoading || !prompt.trim() ? "not-allowed" : "pointer",
-              fontSize: "20px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "5px",
-              borderRadius: "50%",
-              transition: "all 0.3s ease",
-            }}
-            onMouseOver={(e) => {
-              if (!isLoading && prompt.trim()) {
-                e.target.style.color = "#fff";
-                e.target.style.transform = "translateY(-50%) scale(1.1)";
-              }
-            }}
-            onMouseOut={(e) => {
-              if (!isLoading && prompt.trim()) {
-                e.target.style.color = "#FFD700";
-                e.target.style.transform = "translateY(-50%)";
-              }
-            }}
-          >
-            <FiSend />
-          </button>
+        {/* Input Section */}
+        <div
+          style={{
+            padding: "15px",
+            borderTop: "1px solid #e0e0e0",
+            backgroundColor: "#fff",
+          }}
+        >
+          <div style={{ position: "relative" }}>
+            <input
+              type="text"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Type your message..."
+              style={{
+                width: "100%",
+                padding: "12px 45px 12px 15px",
+                borderRadius: "25px",
+                border: "1px solid #e0e0e0",
+                outline: "none",
+                fontSize: "14px",
+                backgroundColor: "#f5f5f5",
+                color: "#333",
+                boxSizing: "border-box",
+              }}
+              disabled={isLoading}
+            />
+            <button
+              onClick={handleSend}
+              disabled={isLoading || !prompt.trim()}
+              style={{
+                position: "absolute",
+                right: "8px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "#4e44ce",
+                border: "none",
+                color: "#fff",
+                width: "32px",
+                height: "32px",
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor:
+                  isLoading || !prompt.trim() ? "not-allowed" : "pointer",
+                opacity: isLoading || !prompt.trim() ? 0.5 : 1,
+                transition: "all 0.2s ease",
+              }}
+            >
+              <FiSend size={16} />
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* Global Styles */}
       <style jsx global>{`
         @keyframes blink {
           0% {
@@ -304,27 +286,18 @@ function ChatBox() {
         .typing-dots span:nth-child(3) {
           animation-delay: 0.4s;
         }
-
-        /* Custom scrollbar */
         ::-webkit-scrollbar {
           width: 8px;
         }
-
-        ::-webkit-scrollbar-track {
-          background: #1a1a1a;
-          border-radius: 4px;
-        }
-
         ::-webkit-scrollbar-thumb {
           background: #ffd700;
           border-radius: 4px;
         }
-
         ::-webkit-scrollbar-thumb:hover {
           background: #e6c200;
         }
       `}</style>
-    </div>
+    </>
   );
 }
 
